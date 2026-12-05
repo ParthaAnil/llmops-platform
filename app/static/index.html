@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLMOps Platform</title>
+<style>
+  :root {
+    --bg: #f6f1e7; --grid: #ebe3d3; --ink: #1d3557; --muted: #6b7280;
+    --card: #ffffff; --accent: #e0603f; --ok: #2f9e44; --bad: #d9363e;
+    --term: #121417; --term-ink: #a7f3a0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink);
+    background-color: var(--bg);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px),
+                      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  header { display: flex; align-items: baseline; gap: 14px; padding: 24px 32px 8px; }
+  h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
+  .tag { font-family: ui-monospace, Consolas, monospace; color: var(--accent); font-size: 14px; }
+  .provider { margin-left: auto; font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: var(--muted); }
+  main { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; padding: 16px 32px 40px; }
+  .card { background: var(--card); border-radius: 10px; padding: 16px 18px;
+          box-shadow: 0 4px 14px rgba(29,53,87,.08); min-width: 0; }
+  .card h2 { margin: 0 0 10px; font-size: 17px; font-weight: 700; display: flex; justify-content: space-between; }
+  .card h2 small { font-family: ui-monospace, Consolas, monospace; font-weight: 400; font-size: 12px; color: var(--ok); }
+  .kpis { grid-column: span 12; display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+  .kpi { background: var(--card); border-radius: 10px; padding: 12px 16px; box-shadow: 0 4px 14px rgba(29,53,87,.08); }
+  .kpi .v { font-size: 22px; font-weight: 800; }
+  .kpi .l { font-size: 12px; color: var(--muted); }
+  .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; }
+  .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+  @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(3, 1fr); }
+    [class*="span-"] { grid-column: span 12; } }
+  svg { width: 100%; display: block; }
+  .cost { font-size: 40px; font-weight: 800; color: var(--bad); line-height: 1; }
+  .bars { display: flex; gap: 14px; align-items: flex-end; height: 90px; margin-top: 12px; }
+  .bar { flex: 1; text-align: center; font-size: 11px; color: var(--muted); }
+  .bar div { background: var(--ink); border-radius: 3px 3px 0 0; margin-bottom: 4px; min-height: 2px; }
+  .term { background: var(--term); color: #fff; }
+  .term pre { margin: 0; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; color: var(--term-ink);
+              height: 240px; overflow: auto; line-height: 1.55; }
+  .term .err { color: #ff8a80; } .term .hit { color: #8ab4ff; } .term .retry { color: #ffd479; }
+  textarea, input, select, button { font: inherit; }
+  textarea { width: 100%; min-height: 64px; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px;
+             font-family: ui-monospace, Consolas, monospace; background: #f7f7f5; resize: vertical; }
+  .row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+  button { background: var(--ink); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: wait; }
+  select { border: 1px solid #e5e7eb; border-radius: 8px; padding: 7px; background: #fff; }
+  .tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .tier { background: #f3f1ec; border-radius: 8px; padding: 10px; text-align: center; border: 2px solid transparent; transition: .2s; }
+  .tier b { display: block; font-size: 16px; } .tier span { font-size: 11px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+  .tier.active { border-color: var(--accent); background: #fff3ee; }
+  .answer { margin-top: 12px; font-size: 14px; white-space: pre-wrap; background: #f7f7f5; border-radius: 8px; padding: 10px; min-height: 40px; }
+  .meta { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .steps { list-style: none; padding: 0; margin: 0; }
+  .steps li { background: #f3f1ec; border-radius: 6px; padding: 7px 10px; margin-bottom: 6px; display: flex; gap: 8px; font-size: 14px; }
+  .steps li .d { margin-left: auto; color: var(--muted); font-family: ui-monospace, Consolas, monospace; font-size: 11px;
+                 overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%; }
+  .ok { color: var(--ok); font-weight: 700; } .no { color: var(--bad); font-weight: 700; }
+  .score { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; font-weight: 700; }
+  .score .pct { color: var(--ok); font-size: 28px; }
+  .track { height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; }
+  .track div { height: 100%; background: var(--ok); width: 0; transition: width .5s; }
+  .cases { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .case { font-size: 12px; padding: 4px 8px; border-radius: 12px; background: #f3f1ec; cursor: pointer; border: 1px solid transparent; }
+  .case.sel { border-color: var(--ink); }
+  .case.pass::before { content: "✓ "; color: var(--ok); } .case.fail::before { content: "✗ "; color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <h1>LLMOps Platform</h1><span class="tag">auto-routing · observability · agent evals</span>
+  <span class="provider" id="provider">…</span>
+</header>
+<main>
+  <section class="kpis">
+    <div class="kpi"><div class="v" id="k-req">0</div><div class="l">requests (60 min)</div></div>
+    <div class="kpi"><div class="v" id="k-lat">0</div><div class="l">avg latency</div></div>
+    <div class="kpi"><div class="v" id="k-p95">0</div><div class="l">p95 latency</div></div>
+    <div class="kpi"><div class="v" id="k-err">0%</div><div class="l">error rate</div></div>
+    <div class="kpi"><div class="v" id="k-hit">0%</div><div class="l">cache hit rate</div></div>
+    <div class="kpi"><div class="v" id="k-tok">0</div><div class="l">tokens in / out</div></div>
+  </section>
+
+  <!-- 1. LLMOps -->
+  <section class="card span-5">
+    <h2>monitoring <small>● live</small></h2>
+    <svg id="spark" viewBox="0 0 400 110" preserveAspectRatio="none"></svg>
+    <div class="meta">latency per request (ms), last 100 calls</div>
+  </section>
+  <section class="card span-3" style="grid-column: span 3">
+    <h2>cost tracking</h2>
+    <div class="cost" id="cost">₹0.00</div>
+    <div class="meta" id="cost-usd">$0.0000</div>
+    <div class="bars" id="bars"></div>
+  </section>
+  <section class="card term span-4">
+    <h2 style="color:#fff">logging</h2>
+    <pre id="log"></pre>
+  </section>
+
+  <!-- 3. Auto-routing -->
+  <section class="card span-6">
+    <h2>auto-routing <small style="color:var(--muted)">different AI models</small></h2>
+    <textarea id="q" placeholder="user query">plan this architecture</textarea>
+    <div class="row">
+      <select id="tier"><option value="auto">auto</option><option>small</option><option>medium</option><option>large</option></select>
+      <button id="send">Send</button>
+      <span class="meta" id="route-why"></span>
+    </div>
+    <div class="tiers">
+      <div class="tier" data-t="small"><b>small</b><span>cheap · fast</span></div>
+      <div class="tier" data-t="medium"><b>medium</b><span>balanced</span></div>
+      <div class="tier" data-t="large"><b>large</b><span>powerful</span></div>
+    </div>
+    <div class="answer" id="answer"></div>
+    <div class="meta" id="answer-meta"></div>
+  </section>
+
+  <!-- 2. Agent evals -->
+  <section class="card span-6">
+    <h2>agent evals <small style="color:var(--muted)" id="batch"></small></h2>
+    <div class="row" style="margin-top:0">
+      <select id="eval-tier"><option>small</option><option>medium</option><option>large</option></select>
+      <button id="run-evals">Run eval suite</button>
+      <span class="meta" id="eval-summary"></span>
+    </div>
+    <div class="cases" id="cases"></div>
+    <ul class="steps" id="steps"></ul>
+    <div class="score"><span>evaluation</span><span class="pct" id="pct">–</span></div>
+    <div class="track"><div id="track"></div></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmtMs = (ms) => ms >= 1000 ? (ms / 1000).toFixed(1) + "s" : Math.round(ms) + "ms";
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let rate = 88;
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+  return r.json();
+}
+
+function drawSpark(series) {
+  const svg = $("spark"), W = 400, H = 110, pad = 8;
+  const pts = series.filter((s) => s.status !== "cache_hit" && s.status !== "error");
+  if (pts.length < 2) { svg.innerHTML = `<text x="10" y="60" fill="#6b7280" font-size="13">waiting for traffic…</text>`; return; }
+  const max = Math.max(...pts.map((p) => p.latency_ms)) || 1;
+  const xy = pts.map((p, i) => [pad + (i * (W - 2 * pad)) / (pts.length - 1), H - pad - (p.latency_ms / max) * (H - 2 * pad)]);
+  const d = xy.map(([x, y], i) => (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1)).join(" ");
+  const [lx, ly] = xy[xy.length - 1];
+  svg.innerHTML = `<path d="${d}" fill="none" stroke="#1d3557" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="${lx}" cy="${ly}" r="4" fill="#e0603f"/>`;
+}
+
+function drawBars(byTier) {
+  const tiers = ["small", "medium", "large"];
+  const max = Math.max(...tiers.map((t) => byTier[t]?.n || 0), 1);
+  $("bars").innerHTML = tiers.map((t) => {
+    const n = byTier[t]?.n || 0, inr = (byTier[t]?.cost || 0) * rate;
+    return `<div class="bar" title="₹${inr.toFixed(4)}"><div style="height:${(n / max) * 70}px"></div>${t}<br>${n}</div>`;
+  }).join("");
+}
+
+function drawLogs(rows) {
+  $("log").innerHTML = rows.slice(0, 60).map((r) => {
+    const t = new Date(r.ts * 1000).toTimeString().slice(0, 8);
+    const cls = r.status === "error" ? "err" : r.status === "cache_hit" ? "hit" : r.status === "retry_ok" ? "retry" : "";
+    const what = r.status === "cache_hit" ? "cache hit" : r.status === "retry_ok" ? `retry -> ok (x${r.attempts})`
+               : r.status === "error" ? "error " + esc(r.error).slice(0, 40) : `model=${r.tier}`;
+    return `<span class="${cls}">${t} ${what} ${(r.latency_ms / 1000).toFixed(1)}s ${r.source}</span>`;
+  }).join("\n");
+}
+
+async function refresh() {
+  try {
+    const [m, logs] = await Promise.all([api("/api/metrics?minutes=60"), api("/api/logs?limit=60")]);
+    $("k-req").textContent = m.requests;
+    $("k-lat").textContent = fmtMs(m.avg_latency_ms);
+    $("k-p95").textContent = fmtMs(m.p95_latency_ms);
+    $("k-err").textContent = (m.error_rate * 100).toFixed(1) + "%";
+    $("k-hit").textContent = (m.cache_hit_rate * 100).toFixed(0) + "%";
+    $("k-tok").textContent = `${m.input_tokens} / ${m.output_tokens}`;
+    $("cost").textContent = "₹" + m.cost_inr.toFixed(m.cost_inr < 1 ? 4 : 2);
+    $("cost-usd").textContent = "$" + m.cost_usd.toFixed(4) + " · 60 min";
+    drawSpark(m.series); drawBars(m.by_tier); drawLogs(logs);
+  } catch (e) { console.error(e); }
+}
+
+function highlight(tier) {
+  document.querySelectorAll(".tier").forEach((el) => el.classList.toggle("active", el.dataset.t === tier));
+}
+
+let routeTimer;
+$("q").addEventListener("input", () => {
+  clearTimeout(routeTimer);
+  routeTimer = setTimeout(async () => {
+    const q = $("q").value.trim(); if (!q || $("tier").value !== "auto") return;
+    const d = await api("/api/route", { query: q });
+    highlight(d.tier); $("route-why").textContent = `score ${d.score} → ${d.tier}`;
+  }, 250);
+});
+
+$("send").onclick = async () => {
+  const q = $("q").value.trim(); if (!q) return;
+  $("send").disabled = true; $("answer").textContent = "…";
+  try {
+    const r = await api("/api/chat", { query: q, tier: $("tier").value });
+    highlight(r.tier);
+    $("route-why").textContent = r.route_reason;
+    $("answer").textContent = r.answer;
+    $("answer-meta").textContent = `${r.model} · ${fmtMs(r.latency_ms)} · ${r.input_tokens}+${r.output_tokens} tok · ₹${r.cost_inr.toFixed(4)}`
+      + (r.cached ? " · cache hit" : "") + (r.attempts > 1 ? ` · ${r.attempts} attempts` : "");
+  } catch (e) { $("answer").textContent = "Error: " + e.message; }
+  $("send").disabled = false; refresh();
+};
+
+let lastResults = [];
+function showCase(i) {
+  const r = lastResults[i]; if (!r) return;
+  document.querySelectorAll(".case").forEach((el, j) => el.classList.toggle("sel", j === i));
+  $("steps").innerHTML = r.steps.map((s) =>
+    `<li><span class="${s.ok ? "ok" : "no"}">${s.ok ? "✓" : "✗"}</span>${esc(s.label)}<span class="d" title="${esc(s.detail)}">${esc(s.detail)}</span></li>`).join("")
+    || `<li><span class="no">✗</span>${esc(r.error || "no steps")}</li>`;
+  $("pct").textContent = Math.round(r.score * 100) + "%";
+  $("track").style.width = r.score * 100 + "%";
+}
+
+$("run-evals").onclick = async () => {
+  $("run-evals").disabled = true; $("eval-summary").textContent = "running…";
+  try {
+    const s = await api("/api/evals/run", { tier: $("eval-tier").value });
+    lastResults = s.results;
+    $("batch").textContent = `run #${s.batch_id}`;
+    $("eval-summary").textContent = `${s.model}: ${Math.round(s.pass_rate * 100)}% pass · avg ${Math.round(s.avg_score * 100)}%`;
+    $("cases").innerHTML = s.results.map((r, i) =>
+      `<span class="case ${r.passed ? "pass" : "fail"}" data-i="${i}">${esc(r.case_id)}</span>`).join("");
+    document.querySelectorAll(".case").forEach((el) => el.onclick = () => showCase(+el.dataset.i));
+    showCase(0);
+  } catch (e) { $("eval-summary").textContent = "Error: " + e.message; }
+  $("run-evals").disabled = false; refresh();
+};
+
+api("/api/health").then((h) => {
+  rate = h.usd_to_inr;
+  $("provider").textContent = `provider: ${h.provider} · ` +
+    Object.entries(h.tiers).map(([k, v]) => `${k}=${v.model}`).join(" · ");
+});
+highlight(null); refresh(); setInterval(refresh, 3000);
+$("q").dispatchEvent(new Event("input"));
+</script>
+</body>
+</html>

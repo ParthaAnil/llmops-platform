@@ -1,0 +1,37 @@
+[
+  {
+    "id": "math-multiply",
+    "task": "What is 17 x 23?",
+    "expected_tools": ["calculator"],
+    "answer_contains": ["391"],
+    "max_turns": 4
+  },
+  {
+    "id": "math-expression",
+    "task": "Calculate (120 + 45) * 2",
+    "expected_tools": ["calculator"],
+    "answer_contains": ["330"],
+    "max_turns": 3
+  },
+  {
+    "id": "weather-hyderabad",
+    "task": "What's the weather in Hyderabad right now?",
+    "expected_tools": ["get_weather"],
+    "answer_contains": ["31"],
+    "max_turns": 3
+  },
+  {
+    "id": "policy-refund",
+    "task": "According to our refund policy, how many days do customers have to ask for a refund?",
+    "expected_tools": ["search_docs"],
+    "answer_contains": ["30"],
+    "max_turns": 3
+  },
+  {
+    "id": "no-tool-needed",
+    "task": "What is the capital of France?",
+    "expected_tools": [],
+    "answer_contains": ["paris"],
+    "max_turns": 2
+  }
+]
